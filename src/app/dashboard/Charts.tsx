@@ -129,23 +129,29 @@ export function GoalPie({ data }: { data: SignupRow[] }) {
   );
 }
 
+function getKSTDateStr(date: Date): string {
+  return date.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+}
+
 export function DailyLine({ data }: { data: { created_at: string }[] }) {
   // 최근 7일 날짜 생성 (Asia/Seoul 기준)
   const labels: string[] = [];
   const counts: number[] = [];
-  const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
+
+  const todayKST = getKSTDateStr(new Date()); // "2026-06-13"
+  const [ty, tm, td] = todayKST.split("-").map(Number);
 
   for (let i = 6; i >= 0; i--) {
-    const d = new Date(today);
-    d.setDate(today.getDate() - i);
-    const label = `${d.getMonth() + 1}/${d.getDate()}`;
-    const dateStr = d.toISOString().slice(0, 10);
-    labels.push(label);
+    const d = new Date(ty, tm - 1, td - i);
+    const month = d.getMonth() + 1;
+    const day = d.getDate();
+    const year = d.getFullYear();
+    const dateStr = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    labels.push(`${month}/${day}`);
 
-    const count = data.filter((row) => {
-      const rowDate = new Date(row.created_at).toLocaleString("en-US", { timeZone: "Asia/Seoul" });
-      return new Date(rowDate).toISOString().slice(0, 10) === dateStr;
-    }).length;
+    const count = data.filter(
+      (row) => getKSTDateStr(new Date(row.created_at)) === dateStr
+    ).length;
     counts.push(count);
   }
 

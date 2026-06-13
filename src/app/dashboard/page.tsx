@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { DepartmentDonut, ExperienceBar, GoalPie, DailyLine } from "./Charts";
 
+export const dynamic = "force-dynamic";
+
 interface Signup {
   id: string;
   created_at: string;
@@ -36,13 +38,13 @@ function getTopValue(data: Signup[], key: keyof Signup): string {
   return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
 }
 
+function getKSTDateStr(date: Date): string {
+  return date.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+}
+
 function getTodayCount(data: Signup[]): number {
-  const nowSeoul = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
-  const todayStr = nowSeoul.toISOString().slice(0, 10);
-  return data.filter((row) => {
-    const seoulDate = new Date(row.created_at).toLocaleString("en-US", { timeZone: "Asia/Seoul" });
-    return new Date(seoulDate).toISOString().slice(0, 10) === todayStr;
-  }).length;
+  const todayStr = getKSTDateStr(new Date());
+  return data.filter((row) => getKSTDateStr(new Date(row.created_at)) === todayStr).length;
 }
 
 function formatDateTime(iso: string): string {
