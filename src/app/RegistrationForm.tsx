@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, FormEvent } from "react";
+import { supabase } from "@/lib/supabase";
 
 const TEAMS = [
   "프로덕트",
@@ -53,59 +54,67 @@ const initialFormData: FormData = {
 export default function RegistrationForm() {
   const [formData, setFormData] = useState<FormData>(initialFormData);
   const [submitted, setSubmitted] = useState(false);
-  const [submittedEmails, setSubmittedEmails] = useState<Set<string>>(
-    new Set()
-  );
-  const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>(
-    {}
-  );
+  const [submittedEmails, setSubmittedEmails] = useState<Set<string>>(new Set());
+  const [errors, setErrors] = useState<Partial<Record<keyof FormData | "submit", string>>>({});
+  const [loading, setLoading] = useState(false);
 
   function validate(): boolean {
     const newErrors: Partial<Record<keyof FormData, string>> = {};
 
-    if (!formData.name.trim()) {
-      newErrors.name = "이름을 입력해주세요.";
-    }
+    if (!formData.name.trim()) newErrors.name = "이름을 입력해주세요.";
 
     if (!formData.email.trim()) {
       newErrors.email = "이메일을 입력해주세요.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = "올바른 이메일 형식을 입력해주세요.";
-    }
-
-    if (submittedEmails.has(formData.email.trim().toLowerCase())) {
+    } else if (submittedEmails.has(formData.email.trim().toLowerCase())) {
       newErrors.email = "이미 신청된 이메일입니다.";
     }
 
-    if (!formData.team) {
-      newErrors.team = "소속 팀/부서를 선택해주세요.";
-    }
-
-    if (!formData.position) {
-      newErrors.position = "직급을 선택해주세요.";
-    }
-
-    if (!formData.experience) {
-      newErrors.experience = "AI 도구 사용 경험을 선택해주세요.";
-    }
-
-    if (!formData.interest) {
-      newErrors.interest = "배우고 싶은 것을 선택해주세요.";
-    }
+    if (!formData.team) newErrors.team = "소속 팀/부서를 선택해주세요.";
+    if (!formData.position) newErrors.position = "직급을 선택해주세요.";
+    if (!formData.experience) newErrors.experience = "AI 도구 사용 경험을 선택해주세요.";
+    if (!formData.interest) newErrors.interest = "배우고 싶은 것을 선택해주세요.";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!validate()) return;
 
-    console.log("📋 신청 데이터:", formData);
+    setLoading(true);
+    setErrors({});
 
-    setSubmittedEmails(
-      (prev) => new Set(prev).add(formData.email.trim().toLowerCase())
-    );
+    if (!supabase) {
+      setErrors({ submit: "서버 연결 설정이 완료되지 않았습니다. 관리자에게 문의해주세요." });
+      setLoading(false);
+      return;
+    }
+
+    const { error } = await supabase.from("signups").insert({
+      name: formData.name.trim(),
+      email: formData.email.trim().toLowerCase(),
+      department: formData.team,
+      position: formData.position,
+      ai_experience: formData.experience,
+      learning_goal: formData.interest,
+      dietary_restrictions: formData.dietary.trim() || null,
+    });
+
+    setLoading(false);
+
+    if (error) {
+      if (error.code === "23505") {
+        setErrors({ email: "이미 신청된 이메일입니다." });
+      } else {
+        setErrors({ submit: "신청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요." });
+      }
+      return;
+    }
+
+    setSubmittedEmails((prev) => new Set(prev).add(formData.email.trim().toLowerCase()));
     setSubmitted(true);
   }
 
@@ -136,7 +145,6 @@ export default function RegistrationForm() {
       noValidate
       className="bg-navy-700/50 border border-white/10 rounded-2xl p-6 md:p-10 shadow-xl space-y-6"
     >
-      {/* 이름 */}
       <Field label="이름" required error={errors.name}>
         <input
           type="text"
@@ -147,7 +155,6 @@ export default function RegistrationForm() {
         />
       </Field>
 
-      {/* 이메일 */}
       <Field label="이메일" required error={errors.email}>
         <input
           type="email"
@@ -158,7 +165,6 @@ export default function RegistrationForm() {
         />
       </Field>
 
-      {/* 소속 팀/부서 */}
       <Field label="소속 팀/부서" required error={errors.team}>
         <select
           value={formData.team}
@@ -167,14 +173,11 @@ export default function RegistrationForm() {
         >
           <option value="">선택해주세요</option>
           {TEAMS.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
+            <option key={t} value={t}>{t}</option>
           ))}
         </select>
       </Field>
 
-      {/* 직급 */}
       <Field label="직급" required error={errors.position}>
         <select
           value={formData.position}
@@ -183,14 +186,11 @@ export default function RegistrationForm() {
         >
           <option value="">선택해주세요</option>
           {POSITIONS.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
+            <option key={p} value={p}>{p}</option>
           ))}
         </select>
       </Field>
 
-      {/* AI 도구 사용 경험 */}
       <Field label="AI 도구 사용 경험" required error={errors.experience}>
         <select
           value={formData.experience}
@@ -199,14 +199,11 @@ export default function RegistrationForm() {
         >
           <option value="">선택해주세요</option>
           {AI_EXPERIENCE.map((exp) => (
-            <option key={exp} value={exp}>
-              {exp}
-            </option>
+            <option key={exp} value={exp}>{exp}</option>
           ))}
         </select>
       </Field>
 
-      {/* 강의에서 가장 배우고 싶은 것 */}
       <Field label="강의에서 가장 배우고 싶은 것" required error={errors.interest}>
         <select
           value={formData.interest}
@@ -215,14 +212,11 @@ export default function RegistrationForm() {
         >
           <option value="">선택해주세요</option>
           {INTERESTS.map((i) => (
-            <option key={i} value={i}>
-              {i}
-            </option>
+            <option key={i} value={i}>{i}</option>
           ))}
         </select>
       </Field>
 
-      {/* 식이 제한이나 알레르기 */}
       <Field label="식이 제한이나 알레르기">
         <input
           type="text"
@@ -233,11 +227,16 @@ export default function RegistrationForm() {
         />
       </Field>
 
+      {errors.submit && (
+        <p className="text-red-400 text-sm text-center">{errors.submit}</p>
+      )}
+
       <button
         type="submit"
-        className="w-full bg-orange hover:bg-orange-hover text-white font-bold py-3.5 px-6 rounded-xl transition-colors cursor-pointer text-lg"
+        disabled={loading}
+        className="w-full bg-orange hover:bg-orange-hover text-white font-bold py-3.5 px-6 rounded-xl transition-colors cursor-pointer text-lg disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        신청하기
+        {loading ? "신청 중..." : "신청하기"}
       </button>
     </form>
   );
