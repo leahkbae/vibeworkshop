@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-navy-900: #0a1628;
+  --color-navy-800: #111d35;
+  --color-navy-700: #1a2a4a;
+  --color-navy-600: #243860;
+  --color-orange: #ff6b35;
+  --color-orange-hover: #e55a2b;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--color-navy-900);
+  color: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.form-input {
+  @apply w-full bg-navy-800 border border-white/20 rounded-lg px-4 py-3 text-white placeholder-white/40 focus:outline-none focus:border-orange focus:ring-1 focus:ring-orange transition-colors;
+}
+
+select.form-input {
+  @apply appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20stroke%3D%22%236b7280%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.5%22%20d%3D%22m6%208%204%204%204-4%22%2F%3E%3C%2Fsvg%3E')] bg-[length:1.25rem] bg-[right_0.5rem_center] bg-no-repeat pr-10;
+}
+
+select.form-input option {
+  background: #1a2a4a;
+  color: #ffffff;
+}
